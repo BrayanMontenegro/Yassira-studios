@@ -1,0 +1,90 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userProfilePath(userId) {
+      return /databases/$(database)/documents/usuarios/$(userId);
+    }
+
+    function accountProfilePath() {
+      return /databases/$(database)/documents/perfil/perfil;
+    }
+
+    function isActiveAdministrator() {
+      return signedIn()
+        && (
+          (
+            exists(userProfilePath(request.auth.uid))
+            && get(userProfilePath(request.auth.uid)).data.rol == 'administradora'
+            && get(userProfilePath(request.auth.uid)).data.activo != false
+          )
+          || (
+            exists(accountProfilePath())
+            && get(accountProfilePath()).data.UID == request.auth.uid
+            && get(accountProfilePath()).data.rol == 'Administrador'
+          )
+        );
+    }
+
+    match /usuarios/{userId} {
+      allow read: if signedIn()
+        && (request.auth.uid == userId || isActiveAdministrator());
+      allow create, delete: if isActiveAdministrator();
+      allow update: if isActiveAdministrator()
+        || (
+          signedIn()
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['nombre', 'telefono', 'fecha_actualizacion'])
+          && request.resource.data.rol == resource.data.rol
+          && request.resource.data.activo == resource.data.activo
+        );
+    }
+
+    match /perfil/{profileId} {
+      allow read: if isActiveAdministrator()
+        || (signedIn() && resource.data.UID == request.auth.uid);
+      allow create, delete: if isActiveAdministrator();
+      allow update: if isActiveAdministrator()
+        || (
+          signedIn()
+          && resource.data.UID == request.auth.uid
+          && request.resource.data.UID == resource.data.UID
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['nombre_completo', 'numero_telefono'])
+        );
+    }
+
+    match /clientes/{recordId} {
+      allow read, write: if isActiveAdministrator();
+    }
+
+    match /servicios/{recordId} {
+      allow read, write: if isActiveAdministrator();
+    }
+
+    match /categorias_servicios/{categoryId} {
+      allow read, write: if isActiveAdministrator();
+    }
+
+    match /inventario/{recordId} {
+      allow read, write: if isActiveAdministrator();
+    }
+
+    match /citas/{appointmentId} {
+      allow read, write: if isActiveAdministrator();
+    }
+
+    match /agenda_diaria/{scheduleId} {
+      allow read, write: if isActiveAdministrator();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
