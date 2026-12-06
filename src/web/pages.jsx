@@ -1152,19 +1152,15 @@ export function AppointmentsPage() {
                     {!filteredServices.length ? <p className="appointment-option-empty">No se encontraron servicios.</p> : null}
                   </div>
                 </div>
-                <div className="col-12 col-md-4">
+                <div className="col-12 col-md-6">
                   <label className="form-label" htmlFor="appointment-time">Hora de inicio *</label>
                   <input id="appointment-time" className="form-control" type="time" required value={startTime} onChange={(event) => setStartTime(event.target.value)} />
                 </div>
-                <div className="col-12 col-md-4">
+                <div className="col-12 col-md-6">
                   <label className="form-label" htmlFor="appointment-status">Estado</label>
                   <select id="appointment-status" className="form-select" value={status} onChange={(event) => setStatus(event.target.value)}>
                     {["pendiente", "confirmada", "en_proceso", "completada"].map((item) => <option value={item} key={item}>{STATUS_LABELS[item]}</option>)}
                   </select>
-                </div>
-                <div className="col-12 col-md-4">
-                  <label className="form-label">Hora final</label>
-                  <div className="form-control bg-light">{endTime || "—"}</div>
                 </div>
                 <div className="col-12">
                   <div className="appointment-total">Duración: {duration ? `${duration} minutos` : "—"} <span>Total: ${price.toFixed(2)}</span></div>
