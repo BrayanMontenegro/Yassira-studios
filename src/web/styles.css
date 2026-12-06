@@ -513,6 +513,13 @@ a {
   min-width: 540px;
 }
 
+.record-action-icon {
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+
 .empty-panel {
   padding: 36px 20px;
   text-align: center;

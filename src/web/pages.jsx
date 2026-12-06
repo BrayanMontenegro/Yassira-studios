@@ -671,8 +671,22 @@ function RecordManager({ config }) {
                     <td data-label="Detalles" className="text-secondary">{config.secondaryText?.(record)}</td>
                     <td data-label="Acciones" className="text-end text-nowrap">
                       <div className="records-table-actions">
-                        <button className="btn btn-sm btn-outline-secondary" onClick={() => openForm(record)}>Editar</button>
-                        <button className="btn btn-sm btn-outline-danger" onClick={() => removeRecord(record)}>Eliminar</button>
+                        <button className="btn btn-sm btn-outline-secondary" onClick={() => openForm(record)}>
+                          <svg className="record-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                            <path d="m15.5 5.5 3 3" />
+                            <path d="M4 20l4.25-.85L19 8.4a2.12 2.12 0 0 0-3-3L5.25 16.15 4 20Z" />
+                          </svg>
+                          Editar
+                        </button>
+                        <button className="btn btn-sm btn-outline-danger" onClick={() => removeRecord(record)}>
+                          <svg className="record-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="m19 6-1 14H6L5 6" />
+                            <path d="M10 11v5M14 11v5" />
+                          </svg>
+                          Eliminar
+                        </button>
                       </div>
                     </td>
                   </tr>
