@@ -91,6 +91,13 @@ function localDateString(date = new Date()) {
   ].join("-");
 }
 
+function normalizeSearchText(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase();
+}
+
 function formatLongDate(value) {
   const formatted = new Date(`${value}T00:00:00`).toLocaleDateString("es-MX", {
     weekday: "long",
@@ -838,7 +845,9 @@ export function AppointmentsPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [clientId, setClientId] = useState("");
+  const [clientSearch, setClientSearch] = useState("");
   const [serviceIds, setServiceIds] = useState([]);
+  const [serviceSearch, setServiceSearch] = useState("");
   const [date, setDate] = useState(localDateString());
   const [startTime, setStartTime] = useState("");
   const [status, setStatus] = useState("pendiente");
@@ -893,11 +902,20 @@ export function AppointmentsPage() {
     : "";
   const appointmentsForDate = appointments.filter((appointment) => appointment.fecha === dateFilter);
   const client = clients.find((record) => record.id === clientId);
+  const filteredClients = useMemo(() => {
+    const query = normalizeSearchText(clientSearch.trim());
+    if (!query) return clients;
+    return clients.filter((record) =>
+      normalizeSearchText(`${record.nombre || ""} ${record.telefono || ""} ${record.correo || ""}`).includes(query),
+    );
+  }, [clientSearch, clients]);
 
   function openForm(appointment) {
     setEditing(appointment || null);
     setClientId(appointment?.id_cliente || "");
+    setClientSearch("");
     setServiceIds((appointment?.servicios || []).map((service) => service.id_servicio));
+    setServiceSearch("");
     setDate(appointment?.fecha || localDateString());
     setStartTime(appointment?.hora_inicio || "");
     setStatus(appointment?.estado || "pendiente");
@@ -973,7 +991,16 @@ export function AppointmentsPage() {
     }
   }
 
-  const activeServices = services.filter((service) => service.activo !== false || serviceIds.includes(service.id));
+  const activeServices = useMemo(
+    () => services.filter((service) => service.activo !== false || serviceIds.includes(service.id)),
+    [serviceIds, services],
+  );
+  const filteredServices = useMemo(() => {
+    const query = normalizeSearchText(serviceSearch.trim());
+    return activeServices.filter((service) => !query || normalizeSearchText(
+      `${service.nombre || ""} ${service.categoria || ""} ${service.duracion_minutos || ""} ${service.precio || ""}`,
+    ).includes(query));
+  }, [activeServices, serviceSearch]);
 
   return (
     <>
@@ -1032,7 +1059,7 @@ export function AppointmentsPage() {
       )}
       {formOpen ? (
         <Modal title={editing ? "Editar cita" : "Nueva cita"} onClose={() => setFormOpen(false)} wide>
-          <form onSubmit={submitAppointment}>
+          <form className="appointment-modal-form" onSubmit={submitAppointment}>
             <div className="modal-body">
               {!clients.length || !services.length ? (
                 <div className="alert alert-warning">
@@ -1042,11 +1069,36 @@ export function AppointmentsPage() {
               ) : null}
               <div className="row g-3">
                 <div className="col-12 col-md-6">
-                  <label className="form-label" htmlFor="appointment-client">Cliente *</label>
-                  <select id="appointment-client" className="form-select" required value={clientId} onChange={(event) => setClientId(event.target.value)}>
-                    <option value="">Seleccionar cliente</option>
-                    {clients.map((item) => <option key={item.id} value={item.id}>{item.nombre}{item.telefono ? ` · ${item.telefono}` : ""}</option>)}
-                  </select>
+                  <label className="form-label" htmlFor="appointment-client-search">Cliente *</label>
+                  <input
+                    id="appointment-client-search"
+                    className="form-control mb-2"
+                    type="search"
+                    autoComplete="off"
+                    aria-label="Buscar clientes"
+                    placeholder="Buscar por nombre, teléfono o correo…"
+                    value={clientSearch}
+                    onChange={(event) => setClientSearch(event.target.value)}
+                  />
+                  <div className="appointment-option-list" role="radiogroup" aria-label="Clientes disponibles" aria-required="true">
+                    {filteredClients.map((item) => (
+                      <label className={`appointment-option${clientId === item.id ? " appointment-option-selected" : ""}`} key={item.id}>
+                        <input
+                          className="form-check-input appointment-option-control"
+                          type="radio"
+                          name="appointment-client"
+                          value={item.id}
+                          checked={clientId === item.id}
+                          onChange={() => setClientId(item.id)}
+                        />
+                        <span className="appointment-option-copy">
+                          <strong>{item.nombre || "Cliente sin nombre"}</strong>
+                          {item.telefono || item.correo ? <small>{[item.telefono, item.correo].filter(Boolean).join(" · ")}</small> : null}
+                        </span>
+                      </label>
+                    ))}
+                    {!filteredClients.length ? <p className="appointment-option-empty">No se encontraron clientes.</p> : null}
+                  </div>
                 </div>
                 <div className="col-12 col-md-6">
                   <label className="form-label" htmlFor="appointment-date">Fecha *</label>
@@ -1054,18 +1106,51 @@ export function AppointmentsPage() {
                 </div>
                 <div className="col-12">
                   <label className="form-label" htmlFor="appointment-services">Servicios * <span className="text-secondary fw-normal">(puedes seleccionar varios)</span></label>
-                  <select
+                  <input
                     id="appointment-services"
-                    className="form-select service-select"
-                    multiple
-                    required
-                    value={serviceIds}
-                    onChange={(event) => setServiceIds(Array.from(event.target.selectedOptions, (option) => option.value))}
-                  >
-                    {activeServices.map((service) => (
-                      <option key={service.id} value={service.id}>{service.nombre} · {service.duracion_minutos} min · ${Number(service.precio || 0).toFixed(2)}</option>
-                    ))}
-                  </select>
+                    className="form-control"
+                    type="search"
+                    autoComplete="off"
+                    aria-label="Buscar servicios"
+                    placeholder="Buscar servicio o categoría…"
+                    value={serviceSearch}
+                    onChange={(event) => setServiceSearch(event.target.value)}
+                  />
+                  <div className="appointment-option-toolbar">
+                    <span>{serviceIds.length} {serviceIds.length === 1 ? "seleccionado" : "seleccionados"}</span>
+                    {serviceIds.length ? (
+                      <button className="btn btn-sm btn-link" type="button" onClick={() => setServiceIds([])}>Limpiar</button>
+                    ) : null}
+                  </div>
+                  <div className="appointment-option-list" role="group" aria-label="Servicios disponibles" aria-required="true">
+                    {filteredServices.map((service) => {
+                      const selected = serviceIds.includes(service.id);
+                      return (
+                        <label className={`appointment-option${selected ? " appointment-option-selected" : ""}`} key={service.id}>
+                          <input
+                            className="form-check-input appointment-option-control"
+                            type="checkbox"
+                            name="appointment-services"
+                            value={service.id}
+                            checked={selected}
+                            onChange={() => setServiceIds((current) =>
+                              current.includes(service.id)
+                                ? current.filter((id) => id !== service.id)
+                                : [...current, service.id],
+                            )}
+                          />
+                          <span className="appointment-option-copy">
+                            <strong>{service.nombre || "Servicio sin nombre"}</strong>
+                            <small>
+                              {service.categoria ? `${service.categoria} · ` : ""}
+                              {service.duracion_minutos || 0} min · ${Number(service.precio || 0).toFixed(2)}
+                            </small>
+                          </span>
+                        </label>
+                      );
+                    })}
+                    {!filteredServices.length ? <p className="appointment-option-empty">No se encontraron servicios.</p> : null}
+                  </div>
                 </div>
                 <div className="col-12 col-md-4">
                   <label className="form-label" htmlFor="appointment-time">Hora de inicio *</label>
