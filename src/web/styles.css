@@ -505,6 +505,14 @@ a {
   padding: 14px 16px;
 }
 
+.records-table-wrap {
+  overflow-x: auto;
+}
+
+.records-table {
+  min-width: 540px;
+}
+
 .empty-panel {
   padding: 36px 20px;
   text-align: center;
@@ -783,6 +791,89 @@ a {
 @media (max-width: 575.98px) {
   .app-main {
     padding-top: 23px;
+  }
+
+  .records-table-wrap {
+    overflow: visible;
+    padding: 12px;
+  }
+
+  .records-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .records-table thead {
+    display: none;
+  }
+
+  .records-table tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  .records-table tbody tr {
+    display: block;
+    padding: 13px;
+    border: 1px solid #f1e9e4;
+    border-radius: 13px;
+    background: #fff;
+  }
+
+  .records-table tbody td {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 9px 0 !important;
+    border: 0;
+    text-align: right !important;
+    white-space: normal;
+  }
+
+  .records-table tbody td::before {
+    flex: 0 0 auto;
+    color: var(--studio-muted);
+    content: attr(data-label);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  .records-table tbody td:first-child {
+    display: block;
+    padding-top: 0 !important;
+    border-bottom: 1px solid #f1e9e4;
+    font-size: 15px;
+    text-align: left !important;
+  }
+
+  .records-table tbody td:first-child::before {
+    display: none;
+  }
+
+  .records-table tbody td:last-child {
+    display: block;
+    padding-bottom: 0 !important;
+    text-align: left !important;
+  }
+
+  .records-table tbody td:last-child::before {
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .records-table-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .records-table-actions .btn {
+    min-height: 40px;
+    flex: 1 1 auto;
   }
 
   .page-header,

@@ -661,17 +661,19 @@ function RecordManager({ config }) {
         {loading ? (
           <div className="text-center p-5"><div className="spinner-border text-rose" role="status" /></div>
         ) : filteredRecords.length ? (
-          <div className="table-responsive">
-            <table className="table align-middle mb-0">
+          <div className="records-table-wrap">
+            <table className="table records-table align-middle mb-0">
               <thead><tr><th>{config.title === "Inventario" ? "Producto" : "Nombre"}</th><th>Detalles</th><th className="text-end">Acciones</th></tr></thead>
               <tbody>
                 {filteredRecords.map((record) => (
                   <tr key={record.id}>
-                    <td className="fw-semibold">{record.nombre || config.singular}{record.activo === false ? <span className="badge text-bg-secondary ms-2">Inactivo</span> : null}</td>
-                    <td className="text-secondary">{config.secondaryText?.(record)}</td>
-                    <td className="text-end text-nowrap">
-                      <button className="btn btn-sm btn-outline-secondary me-2" onClick={() => openForm(record)}>Editar</button>
-                      <button className="btn btn-sm btn-outline-danger" onClick={() => removeRecord(record)}>Eliminar</button>
+                    <td data-label={config.title === "Inventario" ? "Producto" : "Nombre"} className="fw-semibold">{record.nombre || config.singular}{record.activo === false ? <span className="badge text-bg-secondary ms-2">Inactivo</span> : null}</td>
+                    <td data-label="Detalles" className="text-secondary">{config.secondaryText?.(record)}</td>
+                    <td data-label="Acciones" className="text-end text-nowrap">
+                      <div className="records-table-actions">
+                        <button className="btn btn-sm btn-outline-secondary" onClick={() => openForm(record)}>Editar</button>
+                        <button className="btn btn-sm btn-outline-danger" onClick={() => removeRecord(record)}>Eliminar</button>
+                      </div>
                     </td>
                   </tr>
                 ))}
