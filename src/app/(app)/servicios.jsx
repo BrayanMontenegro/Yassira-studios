@@ -48,7 +48,7 @@ export default function ServicesScreen() {
       filterField="categoria"
       searchPlaceholder="Buscar servicios por nombre o categoría..."
       secondaryText={(record) =>
-        `${record.categoria || "Sin categoría"} · ${record.duracion_minutos || 0} min · $${Number(record.precio || 0).toFixed(2)}`
+        `${record.categoria || "Sin categoría"} · ${record.duracion_minutos || 0} min · C$${Number(record.precio || 0).toFixed(2)}`
       }
     />
   );

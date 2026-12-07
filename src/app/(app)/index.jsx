@@ -179,7 +179,7 @@ export default function HomeScreen() {
       title: "Ingresos del día",
       note: summaryError ? "No disponible" : "De citas completadas",
       icon: { ios: "dollarsign.circle", android: "payments", web: "payments" },
-      value: summary ? `$${summary.revenue.toFixed(2)}` : "—",
+      value: summary ? `C$${summary.revenue.toFixed(2)}` : "—",
     },
   ];
 

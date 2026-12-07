@@ -55,7 +55,7 @@ const RECORD_TYPES = {
     ],
     filterField: "categoria",
     secondaryText: (record) =>
-      `${record.categoria || "Sin categoría"} · ${record.duracion_minutos || 0} min · $${Number(record.precio || 0).toFixed(2)}`,
+      `${record.categoria || "Sin categoría"} · ${record.duracion_minutos || 0} min · C$${Number(record.precio || 0).toFixed(2)}`,
   },
   inventory: {
     collectionName: "inventario",
@@ -82,6 +82,7 @@ const STATUS_LABELS = {
   completada: "Atendida",
   cancelada: "Cancelada",
 };
+const CALENDAR_WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 function localDateString(date = new Date()) {
   return [
@@ -334,7 +335,7 @@ export function DashboardPage() {
     ["Citas de hoy", summary?.appointmentsToday, "Citas no canceladas"],
     ["Pendientes", summary?.pending, "Por atender hoy"],
     ["Completadas", summary?.completed, "Finalizadas hoy"],
-    ["Ingresos del día", summary ? `$${summary.revenue.toFixed(2)}` : undefined, "De citas completadas"],
+    ["Ingresos del día", summary ? `C$${summary.revenue.toFixed(2)}` : undefined, "De citas completadas"],
   ];
 
   return (
@@ -832,12 +833,104 @@ function RecordManager({ config }) {
   );
 }
 
+function AppointmentCalendar({ value, markedDates, onSelect }) {
+  const selectedDate = new Date(`${value}T00:00:00`);
+  const [visibleMonth, setVisibleMonth] = useState(
+    () => new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1),
+  );
+  const days = useMemo(() => {
+    const first = new Date(
+      visibleMonth.getFullYear(),
+      visibleMonth.getMonth(),
+      1,
+    );
+    const offset = (first.getDay() + 6) % 7;
+    const count = new Date(
+      visibleMonth.getFullYear(),
+      visibleMonth.getMonth() + 1,
+      0,
+    ).getDate();
+    const cells = [
+      ...Array(offset).fill(null),
+      ...Array.from({ length: count }, (_, index) => index + 1),
+    ];
+    while (cells.length % 7) cells.push(null);
+    return cells;
+  }, [visibleMonth]);
+  const monthLabel = visibleMonth.toLocaleDateString("es-MX", {
+    month: "long",
+    year: "numeric",
+  });
+
+  function changeMonth(amount) {
+    setVisibleMonth(
+      (current) =>
+        new Date(current.getFullYear(), current.getMonth() + amount, 1),
+    );
+  }
+
+  return (
+    <div className="appointment-calendar" aria-label="Calendario de citas">
+      <div className="appointment-calendar-header">
+        <button
+          type="button"
+          className="appointment-calendar-nav"
+          aria-label="Mes anterior"
+          onClick={() => changeMonth(-1)}>
+          ‹
+        </button>
+        <strong>{monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)}</strong>
+        <button
+          type="button"
+          className="appointment-calendar-nav"
+          aria-label="Mes siguiente"
+          onClick={() => changeMonth(1)}>
+          ›
+        </button>
+      </div>
+      <div className="appointment-calendar-grid">
+        {CALENDAR_WEEKDAYS.map((weekday) => (
+          <span className="appointment-calendar-weekday" key={weekday}>
+            {weekday}
+          </span>
+        ))}
+        {days.map((day, index) => {
+          if (day === null) {
+            return <span className="appointment-calendar-empty" key={`empty-${index}`} />;
+          }
+          const date = new Date(
+            visibleMonth.getFullYear(),
+            visibleMonth.getMonth(),
+            day,
+          );
+          const dateValue = localDateString(date);
+          const marked = markedDates.has(dateValue);
+          return (
+            <button
+              type="button"
+              className={`appointment-calendar-day${dateValue === value ? " is-selected" : ""}`}
+              key={dateValue}
+              aria-label={`${date.toLocaleDateString("es-MX", { dateStyle: "full" })}${marked ? ", tiene citas" : ""}`}
+              aria-pressed={dateValue === value}
+              onClick={() => onSelect(dateValue)}>
+              {day}
+              {marked ? <span className="appointment-calendar-dot" aria-hidden="true" /> : null}
+            </button>
+          );
+        })}
+      </div>
+      <small className="appointment-calendar-legend">• Días con citas</small>
+    </div>
+  );
+}
+
 export function AppointmentsPage() {
   const { user, profile, accountProfile } = useAuth();
   const [appointments, setAppointments] = useState([]);
   const [clients, setClients] = useState([]);
   const [services, setServices] = useState([]);
   const [dateFilter, setDateFilter] = useState(localDateString());
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [formOpen, setFormOpen] = useState(false);
@@ -901,6 +994,10 @@ export function AppointmentsPage() {
     ? `${String(Math.floor((Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5)) + duration) / 60)).padStart(2, "0")}:${String((Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3, 5)) + duration) % 60).padStart(2, "0")}`
     : "";
   const appointmentsForDate = appointments.filter((appointment) => appointment.fecha === dateFilter);
+  const markedDates = useMemo(
+    () => new Set(appointments.map((appointment) => appointment.fecha)),
+    [appointments],
+  );
   const client = clients.find((record) => record.id === clientId);
   const filteredClients = useMemo(() => {
     const query = normalizeSearchText(clientSearch.trim());
@@ -1012,12 +1109,29 @@ export function AppointmentsPage() {
       />
       <ErrorAlert>{error}</ErrorAlert>
       <div className="card agenda-date-card">
-        <label className="form-label mb-1" htmlFor="agenda-date">Agenda del día</label>
+        <span className="form-label mb-1">Agenda del día</span>
         <div className="d-flex flex-wrap align-items-center gap-3">
-          <input id="agenda-date" className="form-control agenda-date-input" type="date" value={dateFilter} onChange={(event) => setDateFilter(event.target.value)} />
+          <button
+            id="agenda-date"
+            className="agenda-date-trigger"
+            type="button"
+            aria-label="Seleccionar fecha de la agenda"
+            aria-expanded={calendarOpen}
+            onClick={() => setCalendarOpen((open) => !open)}>
+            {formatLongDate(dateFilter)} <span aria-hidden="true">⌄</span>
+          </button>
           <span className="text-secondary">{appointmentsForDate.length} {appointmentsForDate.length === 1 ? "cita" : "citas"}</span>
         </div>
-        <small className="text-secondary">{formatLongDate(dateFilter)}</small>
+        {calendarOpen ? (
+          <AppointmentCalendar
+            value={dateFilter}
+            markedDates={markedDates}
+            onSelect={(nextDate) => {
+              setDateFilter(nextDate);
+              setCalendarOpen(false);
+            }}
+          />
+        ) : null}
       </div>
       {loading ? (
         <div className="text-center py-5"><div className="spinner-border text-rose" role="status" /></div>
@@ -1028,8 +1142,8 @@ export function AppointmentsPage() {
             const completed = appointment.estado === "completada";
             return (
               <article className={`card appointment-card${cancelled ? " appointment-cancelled" : ""}`} key={appointment.id}>
-                <div className="appointment-card-main" role="button" tabIndex={cancelled ? -1 : 0} onClick={() => !cancelled && openForm(appointment)} onKeyDown={(event) => {
-                  if (!cancelled && (event.key === "Enter" || event.key === " ")) openForm(appointment);
+                <div className="appointment-card-main" role="button" tabIndex={0} onClick={() => openForm(appointment)} onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") openForm(appointment);
                 }}>
                   <div className="d-flex align-items-center flex-wrap gap-2 mb-2">
                     <strong>{appointment.hora_inicio}–{appointment.hora_fin}</strong>
@@ -1037,7 +1151,7 @@ export function AppointmentsPage() {
                   </div>
                   <h2>{appointment.nombre_cliente || "Cliente"}</h2>
                   <p>{(appointment.servicios || []).map((item) => item.nombre).join(", ")}</p>
-                  <small>{appointment.nombre_responsable || appointment.nombre_empleado || "Yassira"} · {appointment.duracion_total || 0} min · ${Number(appointment.precio_total || 0).toFixed(2)}</small>
+                  <small>{appointment.nombre_responsable || appointment.nombre_empleado || "Yassira"} · {appointment.duracion_total || 0} min · C${Number(appointment.precio_total || 0).toFixed(2)}</small>
                   {appointment.observaciones ? <p className="appointment-notes">{appointment.observaciones}</p> : null}
                 </div>
                 <div className="appointment-actions">
@@ -1143,7 +1257,7 @@ export function AppointmentsPage() {
                             <strong>{service.nombre || "Servicio sin nombre"}</strong>
                             <small>
                               {service.categoria ? `${service.categoria} · ` : ""}
-                              {service.duracion_minutos || 0} min · ${Number(service.precio || 0).toFixed(2)}
+                              {service.duracion_minutos || 0} min · C${Number(service.precio || 0).toFixed(2)}
                             </small>
                           </span>
                         </label>
@@ -1159,11 +1273,11 @@ export function AppointmentsPage() {
                 <div className="col-12 col-md-6">
                   <label className="form-label" htmlFor="appointment-status">Estado</label>
                   <select id="appointment-status" className="form-select" value={status} onChange={(event) => setStatus(event.target.value)}>
-                    {["pendiente", "confirmada", "en_proceso", "completada"].map((item) => <option value={item} key={item}>{STATUS_LABELS[item]}</option>)}
+                    {["pendiente", "confirmada", "en_proceso", "completada", ...(editing ? ["cancelada"] : [])].map((item) => <option value={item} key={item}>{STATUS_LABELS[item]}</option>)}
                   </select>
                 </div>
                 <div className="col-12">
-                  <div className="appointment-total">Duración: {duration ? `${duration} minutos` : "—"} <span>Total: ${price.toFixed(2)}</span></div>
+                  <div className="appointment-total">Duración: {duration ? `${duration} minutos` : "—"} <span>Total: C${price.toFixed(2)}</span></div>
                 </div>
                 <div className="col-12">
                   <label className="form-label" htmlFor="appointment-notes">Observaciones</label>

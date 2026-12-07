@@ -35,7 +35,7 @@ const STATUS_LABELS = {
   completada: "Atendida",
   cancelada: "Cancelada",
 };
-const EDITABLE_STATUSES = ["pendiente", "confirmada", "en_proceso", "completada"];
+const EDITABLE_STATUSES = ["pendiente", "confirmada", "en_proceso", "completada", "cancelada"];
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, hour) =>
   String(hour).padStart(2, "0"),
 );
@@ -234,9 +234,7 @@ export default function AgendaScreen() {
   const markedDates = useMemo(
     () =>
       new Set(
-        appointments
-          .filter((appointment) => appointment.estado !== "cancelada")
-          .map((appointment) => appointment.fecha),
+        appointments.map((appointment) => appointment.fecha),
       ),
     [appointments],
   );
@@ -472,7 +470,6 @@ export default function AgendaScreen() {
               return (
                 <View key={appointment.id} style={styles.appointmentCard}>
                   <Pressable
-                    disabled={cancelled}
                     onPress={() => openEditForm(appointment)}
                     style={({ pressed }) => [styles.appointmentBody, pressed && styles.pressed]}>
                     <View style={styles.appointmentTop}>
@@ -498,7 +495,7 @@ export default function AgendaScreen() {
                         appointment.nombre_empleado ||
                         "Yassira"}{" "}
                       ·{" "}
-                      {appointment.duracion_total || 0} min · $
+                      {appointment.duracion_total || 0} min · C$
                       {Number(appointment.precio_total || 0).toFixed(2)}
                     </Text>
                   </Pressable>
@@ -679,7 +676,7 @@ export default function AgendaScreen() {
               if (activePicker === "clients") {
                 return record.telefono || record.correo || "";
               }
-              return `${record.activo === false ? "Inactivo · " : ""}${record.categoria || "Sin categoría"} · ${record.duracion_minutos} min · $${Number(record.precio || 0).toFixed(2)}`;
+              return `${record.activo === false ? "Inactivo · " : ""}${record.categoria || "Sin categoría"} · ${record.duracion_minutos} min · C$${Number(record.precio || 0).toFixed(2)}`;
             }}
             isDisabled={(record) =>
               activePicker === "services" && record.activo === false
@@ -803,7 +800,7 @@ export default function AgendaScreen() {
                   Duración: {duration ? `${duration} minutos` : "Selecciona servicios"}
                 </Text>
                 <Text style={styles.summaryText}>
-                  Hora final: {endTime || "—"} · Total: ${price.toFixed(2)}
+                  Hora final: {endTime || "—"} · Total: C${price.toFixed(2)}
                 </Text>
               </View>
 

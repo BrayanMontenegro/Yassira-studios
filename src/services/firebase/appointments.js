@@ -137,7 +137,7 @@ export async function saveAppointment(appointmentId, values) {
     values.hora_inicio,
     values.duracion_total,
   );
-  if (!["pendiente", "confirmada", "en_proceso", "completada"].includes(values.estado)) {
+  if (!["pendiente", "confirmada", "en_proceso", "completada", "cancelada"].includes(values.estado)) {
     throw new Error("El estado de la cita no es válido.");
   }
   const serviceIds = (values.servicios || []).map((service) => service.id_servicio);
