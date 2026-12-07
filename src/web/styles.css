@@ -901,6 +901,10 @@ a {
   z-index: 1050;
 }
 
+iframe[title="Powered by Netlify"] {
+  display: none !important;
+}
+
 .modal-content {
   border: 1px solid var(--studio-beige);
   border-radius: 16px;
